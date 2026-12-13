@@ -1,18 +1,20 @@
-SERVICIO TÉCNICO PRINTFIX - PROYECTO EP3 (práctica, versión resuelta)
-======================================================================
+SERVICIO TÉCNICO PRINTFIX - PROYECTO POO (JavaFX + MySQL)
+=========================================================
 
 PASOS PARA QUE FUNCIONE (XAMPP)
 -------------------------------
 1. XAMPP Control Panel: Start en Apache y en MySQL (ambos en verde).
 2. phpMyAdmin (botón Admin de MySQL) -> pestaña "Importar", SIN seleccionar
    ninguna base -> elegir scripts/printfix_mysql.sql -> Importar.
-   Debe aparecer la base "printfix" con 5 órdenes de ejemplo.
+   Crea la base "printfix" con 4 clientes y 5 órdenes de ejemplo.
+   OJO: este script BORRA y vuelve a crear la base. Úsalo de nuevo si
+   cambiaste de versión del proyecto (ahora existe la tabla cliente).
 3. conexion/ConexionBD: en XAMPP el usuario es root y la clave va vacía ("").
 4. Ejecutar la clase cl.duoc.printfix.Launcher (o mvn javafx:run).
-   La tabla debe mostrar las 5 órdenes de ejemplo al abrir.
 
-Si algo falla, la franja roja ahora muestra el error real de MySQL:
+Si algo falla, la franja roja muestra el error real de MySQL:
   Unknown database 'printfix'    -> falta el paso 2.
+  Table 'printfix.cliente' doesn't exist -> la base es de la versión anterior: repetir paso 2.
   Access denied for user 'root'  -> la clave de ConexionBD no es la correcta.
   Communications link failure    -> MySQL no está encendido (paso 1).
 
@@ -20,59 +22,112 @@ Si algo falla, la franja roja ahora muestra el error real de MySQL:
 ESTRUCTURA
 ----------
 cl.duoc.printfix
-  Launcher, App              Inicio de la aplicación.
-  model/                     Orden, Mantencion, Reparacion, ConLimpieza.
-  dao/                       OrdenDAO, OrdenDAOMySQL y PersistenciaException.
-  conexion/ConexionBD        Datos de conexión (marca "EP3").
-  controller/MainController  Controlador de la ventana: asigna el DAO (marca "EP3").
+  Launcher                    Punto de entrada.
+  App                         Arma la aplicación: crea el DAO concreto, se lo entrega al
+                              Repository y el Repository al controlador (inyección).
+  model/                      Cliente, Orden (abstracta), Mantencion, Reparacion, ConLimpieza (interfaz).
+  dao/                        OrdenDAO (interfaz), OrdenDAOMySQL (implementación), PersistenciaException.
+  repository/OrdenRepository  Centraliza la colección observable y las operaciones; usa solo la interfaz DAO.
+  conexion/ConexionBD         Parámetros de conexión, getConnection() y cerrar().
+  controller/MainController   Ventana principal (formulario, búsqueda, tabla).
+  controller/DetalleController  Ventana secundaria "Detalle de la orden".
 resources/cl/duoc/printfix/view
-  main-view.fxml             Ventana principal.
-pom.xml                      Conector JDBC de MySQL (marca "EP3").
-scripts/                     printfix_mysql.sql y printfix_oracle.sql.
+  main-view.fxml              Ventana principal.
+  detalle-view.fxml           Ventana secundaria.
+scripts/                      printfix_mysql.sql (XAMPP/MySQL) y printfix_oracle.sql.
+docs/                         modelo_entidad_relacion.png / .svg (coherente con el script).
+.gitignore                    Excluye target/, .idea/, etc.
+
+
+FLUJO COMPLETO (para explicar la integración)
+---------------------------------------------
+Ejemplo "Registrar una orden":
+  1. Vista: el usuario llena el formulario y presiona Registrar (main-view.fxml).
+  2. Controlador: MainController.onRegistrar() crea el Cliente y la Mantencion/Reparacion.
+     Si un dato es inválido, el modelo lanza IllegalArgumentException y se muestra en rojo.
+  3. Repository: repositorio.agregar(orden) llama al DAO (solo conoce la interfaz OrdenDAO).
+  4. DAO: OrdenDAOMySQL.insertar() abre conexión (ConexionBD), busca/crea el cliente,
+     inserta la orden con PreparedStatement dentro de una transacción y obtiene el id.
+  5. Base de datos: tablas cliente y orden (MySQL / MariaDB).
+  6. Repository: agrega la orden a su ObservableList.
+  7. Vista: la TableView está enlazada a esa lista (FilteredList), así que se actualiza
+     sola; el resumen "N órdenes · Total" se recalcula.
+
+
+DÓNDE SE CUMPLE CADA CRITERIO DE LA RÚBRICA
+-------------------------------------------
+IE 1.1.1 Paradigma OOP ......... Todo el código está en clases, con tipos explícitos.
+IE 1.2.1 Control y métodos ..... if/else en controladores y DAO; while en DAO y Repository;
+                                 for en Repository.totalVisible(). Sobrecarga:
+                                 Orden.calcularCosto() / calcularCosto(double),
+                                 OrdenRepository.filtrar(String) / filtrar(String, String),
+                                 Cliente(nombre, tel) / Cliente(id, nombre, tel).
+IE 1.3.1 Clases del modelo ..... Atributos private, constructores con parámetros, get/set.
+                                 Colaboración: Orden tiene una referencia a Cliente.
+IE 1.5.1 Polimorfismo .......... calcularCosto() y getTipo() se redefinen en Mantencion y
+                                 Reparacion; la tabla los muestra mezclados (List<Orden>).
+         Excepciones ........... SQLException (DAO), NumberFormatException (leerEntero),
+                                 IllegalArgumentException (validaciones), IOException (abrir detalle),
+                                 PersistenciaException (propia, con el mensaje de la BD).
+IE 1.6.1 Colecciones ........... ObservableList<Orden> + FilteredList en OrdenRepository:
+                                 add, set, setAll, iterator().remove(), for-each.
+IE 2.1.1 Configuración ......... pom.xml con javafx-controls y javafx-fxml; Launcher/App.
+IE 2.2.1 Vistas ................ 2 FXML; todos los controles tienen fx:id y fx:controller correcto.
+IE 2.3.1 Controlador ........... initialize() configura combos, columnas, filtro, botones;
+                                 un manejador por acción; el formulario y la tabla se actualizan.
+IE 2.5.1 Tabla y filtro ........ TableView sobre FilteredList (observable). El campo "Buscar"
+                                 filtra con cada tecla (cliente, teléfono, falla, tipo) y el
+                                 combo "Tipo" filtra por tipo de servicio.
+IE 2.6.1 Vista secundaria ...... "Ver detalle" o doble clic abre detalle-view.fxml (modal).
+                                 Principal -> secundaria: detalle.setOrden(orden).
+                                 Secundaria -> principal: isEditarSolicitado() + getOrden()
+                                 ("Editar esta orden" carga la orden en el formulario).
+         Validaciones .......... Mensajes específicos: tipo, nombre, teléfono (8 a 12 dígitos),
+                                 falla, días (entero > 0), tipo de impresora.
+IE 2.7.1 DAO/Repository ........ OrdenDAO (interfaz) -> OrdenDAOMySQL -> OrdenRepository
+                                 (recibe el DAO por constructor) -> MainController (solo usa
+                                 el Repository).
+IE 2.8.1 Integración ........... Ver "Flujo completo".
+IE 3.1.1 Dependencia JDBC ...... mysql-connector-j en pom.xml.
+IE 3.2.1 Esquema BD ............ 3 tablas (tipo_servicio, cliente, orden) con PK, FK, UNIQUE,
+                                 CHECK; diagrama en docs/modelo_entidad_relacion.png.
+IE 3.2.2 Clase de conexión ..... ConexionBD: constantes, getConnection(), cerrar();
+                                 try-with-resources en todas las operaciones.
+IE 3.3.1 CRUD .................. obtenerTodos / insertar / actualizar / eliminar con
+                                 PreparedStatement; mapeo a objetos; se verifica executeUpdate().
+IE 3.4.1 DAO concreto .......... OrdenDAOMySQL implementa todo OrdenDAO; ni el controlador ni
+                                 el modelo tienen SQL ni conocen la implementación concreta.
+IE 3.6.1 Git ................... .gitignore incluido. Falta: crear el repositorio, hacer commits
+                                 desde las cuentas de ambos, invitar al docente y entregar el ZIP
+                                 con la carpeta .git.
 
 
 MODELO
 ------
+Cliente
+  Cliente(String nombre, String telefono) / Cliente(int id, String nombre, String telefono)
+  nombre: no vacío, máx. 80.  telefono: 8 a 12 dígitos (se identifica al cliente por teléfono).
+
 Orden (abstracta)
-  int getId() / void setId(int id)                       0 mientras no está almacenada.
-  String getNombreCliente() / setNombreCliente(String)   No vacío, máx. 80 caracteres.
-  String getDescripcionFalla() / setDescripcionFalla(String)  No vacía, máx. 200 caracteres.
-  int getDiasEntrega() / setDiasEntrega(int)             Mayor que cero.
-  String getTipo()                                       "Mantención" o "Reparación".
-  double calcularCosto()                                 Costo, en pesos.
-  Los set lanzan IllegalArgumentException con un mensaje si el dato es inválido.
+  Orden(Cliente cliente, String descripcionFalla, int diasEntrega)
+  cliente: obligatorio.  descripcionFalla: no vacía, máx. 200.  diasEntrega: > 0.
+  abstract String getTipo()            "Mantención" o "Reparación".
+  abstract double calcularCosto()      Costo en pesos (lo redefine cada subclase).
+  double calcularCosto(double %)       Sobrecarga: costo con descuento.
+  boolean coincideCon(String texto)    Usado por el filtro de búsqueda.
 
 Mantencion extends Orden implements ConLimpieza
-  Mantencion(String nombreCliente, String descripcionFalla, int diasEntrega, String tipoImpresora, boolean limpiezaCabezal)
-  String getTipoImpresora() / setTipoImpresora(String)   ComboBox: Láser, Tinta, Matriz de punto, Multifuncional.
-  boolean isLimpiezaCabezal() / setLimpiezaCabezal(boolean)
+  Mantencion(Cliente, String descripcionFalla, int diasEntrega, String tipoImpresora, boolean limpiezaCabezal)
   Costo: $25.000; +20% si incluye limpieza de cabezal.
 
 Reparacion extends Orden
-  Reparacion(String nombreCliente, String descripcionFalla, int diasEntrega, boolean repuestoOriginal)
-  boolean isRepuestoOriginal() / setRepuestoOriginal(boolean)
+  Reparacion(Cliente, String descripcionFalla, int diasEntrega, boolean repuestoOriginal)
   Costo: $45.000; +30% si usa repuesto original.
-
-ConLimpieza (interfaz)
-  boolean isLimpiezaCabezal()
-  void setLimpiezaCabezal(boolean)
-
-
-ACCESO A DATOS
---------------
-OrdenDAO (interfaz)
-  List<Orden> obtenerTodos()   Todos los registros, cada uno como Mantencion o Reparacion.
-  void insertar(Orden x)       Guarda un registro nuevo (el id lo genera la BD).
-  void actualizar(Orden x)     Modifica el registro con el mismo id.
-  void eliminar(int id)        Elimina el registro con ese id.
-  Todas lanzan PersistenciaException si la operación no puede completarse.
-
-En la BD: id_tipo 1 = Mantención, id_tipo 2 = Reparación.
 
 
 EJEMPLOS DE COSTO (para probar)
 -------------------------------
-Mantención sin limpieza de cabezal    -> $25.000
-Mantención con limpieza de cabezal    -> $30.000
-Reparación sin repuesto original      -> $45.000
-Reparación con repuesto original      -> $58.500
+Mantención sin limpieza de cabezal    -> $25.000   (contado 10%: $22.500)
+Mantención con limpieza de cabezal    -> $30.000   (contado 10%: $27.000)
+Reparación sin repuesto original      -> $45.000   (contado 10%: $40.500)
+Reparación con repuesto original      -> $58.500   (contado 10%: $52.650)
