@@ -1,0 +1,78 @@
+SERVICIO TÉCNICO PRINTFIX - PROYECTO EP3 (práctica, versión resuelta)
+======================================================================
+
+PASOS PARA QUE FUNCIONE (XAMPP)
+-------------------------------
+1. XAMPP Control Panel: Start en Apache y en MySQL (ambos en verde).
+2. phpMyAdmin (botón Admin de MySQL) -> pestaña "Importar", SIN seleccionar
+   ninguna base -> elegir scripts/printfix_mysql.sql -> Importar.
+   Debe aparecer la base "printfix" con 5 órdenes de ejemplo.
+3. conexion/ConexionBD: en XAMPP el usuario es root y la clave va vacía ("").
+4. Ejecutar la clase cl.duoc.printfix.Launcher (o mvn javafx:run).
+   La tabla debe mostrar las 5 órdenes de ejemplo al abrir.
+
+Si algo falla, la franja roja ahora muestra el error real de MySQL:
+  Unknown database 'printfix'    -> falta el paso 2.
+  Access denied for user 'root'  -> la clave de ConexionBD no es la correcta.
+  Communications link failure    -> MySQL no está encendido (paso 1).
+
+
+ESTRUCTURA
+----------
+cl.duoc.printfix
+  Launcher, App              Inicio de la aplicación.
+  model/                     Orden, Mantencion, Reparacion, ConLimpieza.
+  dao/                       OrdenDAO, OrdenDAOMySQL y PersistenciaException.
+  conexion/ConexionBD        Datos de conexión (marca "EP3").
+  controller/MainController  Controlador de la ventana: asigna el DAO (marca "EP3").
+resources/cl/duoc/printfix/view
+  main-view.fxml             Ventana principal.
+pom.xml                      Conector JDBC de MySQL (marca "EP3").
+scripts/                     printfix_mysql.sql y printfix_oracle.sql.
+
+
+MODELO
+------
+Orden (abstracta)
+  int getId() / void setId(int id)                       0 mientras no está almacenada.
+  String getNombreCliente() / setNombreCliente(String)   No vacío, máx. 80 caracteres.
+  String getDescripcionFalla() / setDescripcionFalla(String)  No vacía, máx. 200 caracteres.
+  int getDiasEntrega() / setDiasEntrega(int)             Mayor que cero.
+  String getTipo()                                       "Mantención" o "Reparación".
+  double calcularCosto()                                 Costo, en pesos.
+  Los set lanzan IllegalArgumentException con un mensaje si el dato es inválido.
+
+Mantencion extends Orden implements ConLimpieza
+  Mantencion(String nombreCliente, String descripcionFalla, int diasEntrega, String tipoImpresora, boolean limpiezaCabezal)
+  String getTipoImpresora() / setTipoImpresora(String)   ComboBox: Láser, Tinta, Matriz de punto, Multifuncional.
+  boolean isLimpiezaCabezal() / setLimpiezaCabezal(boolean)
+  Costo: $25.000; +20% si incluye limpieza de cabezal.
+
+Reparacion extends Orden
+  Reparacion(String nombreCliente, String descripcionFalla, int diasEntrega, boolean repuestoOriginal)
+  boolean isRepuestoOriginal() / setRepuestoOriginal(boolean)
+  Costo: $45.000; +30% si usa repuesto original.
+
+ConLimpieza (interfaz)
+  boolean isLimpiezaCabezal()
+  void setLimpiezaCabezal(boolean)
+
+
+ACCESO A DATOS
+--------------
+OrdenDAO (interfaz)
+  List<Orden> obtenerTodos()   Todos los registros, cada uno como Mantencion o Reparacion.
+  void insertar(Orden x)       Guarda un registro nuevo (el id lo genera la BD).
+  void actualizar(Orden x)     Modifica el registro con el mismo id.
+  void eliminar(int id)        Elimina el registro con ese id.
+  Todas lanzan PersistenciaException si la operación no puede completarse.
+
+En la BD: id_tipo 1 = Mantención, id_tipo 2 = Reparación.
+
+
+EJEMPLOS DE COSTO (para probar)
+-------------------------------
+Mantención sin limpieza de cabezal    -> $25.000
+Mantención con limpieza de cabezal    -> $30.000
+Reparación sin repuesto original      -> $45.000
+Reparación con repuesto original      -> $58.500
