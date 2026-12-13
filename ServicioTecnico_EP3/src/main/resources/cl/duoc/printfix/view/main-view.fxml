@@ -12,11 +12,12 @@
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="cl.duoc.printfix.controller.MainController"
-      spacing="12" prefWidth="1270" prefHeight="673" style="-fx-font-size: 13px;">
+      spacing="12" prefWidth="1270" prefHeight="700" style="-fx-font-size: 13px;">
     <padding>
         <Insets top="16" right="16" bottom="16" left="16"/>
     </padding>
@@ -38,10 +39,12 @@
                           GridPane.rowIndex="0" GridPane.columnIndex="1"/>
                 <Label text="Nombre de cliente" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
                 <TextField fx:id="txtNombreCliente" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
-                <Label text="Descripción de la falla" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-                <TextField fx:id="txtDescripcionFalla" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
-                <Label text="Días de entrega" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
-                <TextField fx:id="txtDiasEntrega" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                <Label text="Teléfono" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <TextField fx:id="txtTelefono" promptText="912345678" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                <Label text="Descripción de la falla" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                <TextField fx:id="txtDescripcionFalla" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                <Label text="Días de entrega" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                <TextField fx:id="txtDiasEntrega" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
             </GridPane>
 
             <Separator/>
@@ -69,21 +72,31 @@
             </HBox>
         </VBox>
 
-        <!-- Tabla -->
+        <!-- Búsqueda + tabla -->
         <VBox spacing="8" HBox.hgrow="ALWAYS">
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Buscar:"/>
+                <TextField fx:id="txtBuscar" promptText="Cliente, teléfono, falla o tipo…" HBox.hgrow="ALWAYS"/>
+                <Label text="Tipo:"/>
+                <ComboBox fx:id="cbFiltroTipo" prefWidth="140"/>
+                <Button fx:id="btnLimpiarBusqueda" text="Limpiar" onAction="#onLimpiarBusqueda"/>
+            </HBox>
             <TableView fx:id="tabla" VBox.vgrow="ALWAYS">
                 <columns>
                     <TableColumn fx:id="colId" text="ID" prefWidth="40"/>
-                    <TableColumn fx:id="colTipo" text="Tipo de servicio" prefWidth="120"/>
-                    <TableColumn fx:id="colNombreCliente" text="Nombre de cliente" prefWidth="160"/>
-                    <TableColumn fx:id="colDescripcionFalla" text="Descripción de la falla" prefWidth="250"/>
-                    <TableColumn fx:id="colDiasEntrega" text="Días de entrega" prefWidth="120"/>
-                    <TableColumn fx:id="colCosto" text="Costo" prefWidth="110"/>
+                    <TableColumn fx:id="colTipo" text="Tipo de servicio" prefWidth="130"/>
+                    <TableColumn fx:id="colNombreCliente" text="Nombre de cliente" prefWidth="175"/>
+                    <TableColumn fx:id="colDescripcionFalla" text="Descripción de la falla" prefWidth="262"/>
+                    <TableColumn fx:id="colDiasEntrega" text="Días de entrega" prefWidth="125"/>
+                    <TableColumn fx:id="colCosto" text="Costo" prefWidth="112"/>
                 </columns>
             </TableView>
-            <HBox spacing="8">
-                <Button text="Editar" onAction="#onEditar"/>
-                <Button text="Eliminar" onAction="#onEliminar"/>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button fx:id="btnDetalle" text="Ver detalle" onAction="#onVerDetalle"/>
+                <Button fx:id="btnEditar" text="Editar" onAction="#onEditar"/>
+                <Button fx:id="btnEliminar" text="Eliminar" onAction="#onEliminar"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="lblResumen" style="-fx-font-weight: bold;"/>
             </HBox>
         </VBox>
     </HBox>

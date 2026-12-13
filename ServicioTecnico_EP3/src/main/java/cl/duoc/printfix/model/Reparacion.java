@@ -13,9 +13,9 @@ public class Reparacion extends Orden {
 
     private boolean repuestoOriginal;
 
-    public Reparacion(String nombreCliente, String descripcionFalla, int diasEntrega,
+    public Reparacion(Cliente cliente, String descripcionFalla, int diasEntrega,
                       boolean repuestoOriginal) {
-        super(nombreCliente, descripcionFalla, diasEntrega);
+        super(cliente, descripcionFalla, diasEntrega);
         this.repuestoOriginal = repuestoOriginal;
     }
 
