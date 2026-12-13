@@ -14,9 +14,9 @@ public class Mantencion extends Orden implements ConLimpieza {
     private String tipoImpresora;
     private boolean limpiezaCabezal;
 
-    public Mantencion(String nombreCliente, String descripcionFalla, int diasEntrega,
+    public Mantencion(Cliente cliente, String descripcionFalla, int diasEntrega,
                       String tipoImpresora, boolean limpiezaCabezal) {
-        super(nombreCliente, descripcionFalla, diasEntrega);
+        super(cliente, descripcionFalla, diasEntrega);
         setTipoImpresora(tipoImpresora);
         this.limpiezaCabezal = limpiezaCabezal;
     }

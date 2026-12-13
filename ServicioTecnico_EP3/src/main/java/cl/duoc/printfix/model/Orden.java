@@ -6,16 +6,18 @@ package cl.duoc.printfix.model;
  * El identificador (id) vale 0 mientras el registro no ha sido almacenado.
  * Los métodos set rechazan los datos inválidos con una IllegalArgumentException
  * cuyo mensaje explica el motivo.
+ * <p>
+ * Colaboración entre objetos: cada orden tiene una referencia a un {@link Cliente}.
  */
 public abstract class Orden {
 
     private int id;
-    private String nombreCliente;
+    private Cliente cliente;
     private String descripcionFalla;
     private int diasEntrega;
 
-    protected Orden(String nombreCliente, String descripcionFalla, int diasEntrega) {
-        setNombreCliente(nombreCliente);
+    protected Orden(Cliente cliente, String descripcionFalla, int diasEntrega) {
+        setCliente(cliente);
         setDescripcionFalla(descripcionFalla);
         setDiasEntrega(diasEntrega);
     }
@@ -33,18 +35,15 @@ public abstract class Orden {
         this.id = id;
     }
 
-    public String getNombreCliente() {
-        return nombreCliente;
+    public Cliente getCliente() {
+        return cliente;
     }
 
-    public void setNombreCliente(String nombreCliente) {
-        if (nombreCliente == null || nombreCliente.isBlank()) {
-            throw new IllegalArgumentException("El nombre del cliente no puede estar vacío.");
+    public void setCliente(Cliente cliente) {
+        if (cliente == null) {
+            throw new IllegalArgumentException("La orden debe tener un cliente.");
         }
-        if (nombreCliente.trim().length() > 80) {
-            throw new IllegalArgumentException("El nombre del cliente no puede superar los 80 caracteres.");
-        }
-        this.nombreCliente = nombreCliente.trim();
+        this.cliente = cliente;
     }
 
     public String getDescripcionFalla() {
@@ -75,6 +74,36 @@ public abstract class Orden {
     /** @return tipo de servicio: "Mantención" o "Reparación". */
     public abstract String getTipo();
 
-    /** @return costo del servicio, en pesos. */
+    /**
+     * @return costo del servicio, en pesos. Cada subclase lo redefine (polimorfismo).
+     */
     public abstract double calcularCosto();
+
+    /**
+     * Sobrecarga de calcularCosto: costo aplicando un porcentaje de descuento.
+     *
+     * @param porcentajeDescuento descuento entre 0 y 100 (por ejemplo 10 = 10%).
+     * @return costo con el descuento aplicado, en pesos.
+     */
+    public double calcularCosto(double porcentajeDescuento) {
+        if (porcentajeDescuento < 0 || porcentajeDescuento > 100) {
+            throw new IllegalArgumentException("El descuento debe estar entre 0 y 100.");
+        }
+        return calcularCosto() * (1 - porcentajeDescuento / 100);
+    }
+
+    /**
+     * @param texto criterio de búsqueda (sin distinguir mayúsculas).
+     * @return true si el cliente, el teléfono, la falla o el tipo contienen el texto.
+     */
+    public boolean coincideCon(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return true;
+        }
+        String t = texto.trim().toLowerCase();
+        return cliente.getNombre().toLowerCase().contains(t)
+                || cliente.getTelefono().contains(t)
+                || descripcionFalla.toLowerCase().contains(t)
+                || getTipo().toLowerCase().contains(t);
+    }
 }
